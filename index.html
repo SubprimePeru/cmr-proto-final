@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CMR Transparente</title>
+<style>
+  :root{
+    --green:#1FA24A;
+    --green-dark:#0F6B30;
+    --green-darker:#0A4D22;
+    --green-light:#E9F8EE;
+    --green-pale:#F3FBF5;
+    --gray-bg:#F5F6F7;
+    --text:#1B1F23;
+    --text-soft:#5B6470;
+    --text-faint:#8A93A0;
+    --line:#E6E8EB;
+    --white:#fff;
+    --amber:#F2A93B;
+    --amber-bg:#FEF6E7;
+    --violet:#7C4DFF; --violet-bg:#F1EDFF; --violet-tx:#5E35B1;
+    --orange:#FF9800; --orange-bg:#FFF4E5; --orange-tx:#E65100;
+    --blue:#2F80ED; --blue-bg:#E9F1FE; --blue-tx:#1D5FB8;
+    --teal:#00897B; --teal-bg:#E3F5F3; --teal-tx:#00695C;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    background: linear-gradient(160deg,#F0F3F1,#E4EBE6);
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px 12px;
+  }
+  .phone{
+    width:390px; height:844px; background:var(--white); border-radius:44px;
+    box-shadow:0 30px 70px rgba(20,40,25,.35), 0 0 0 10px #0d1210, 0 0 0 12px #2a2f2c;
+    overflow:hidden; position:relative; display:flex; flex-direction:column;
+  }
+  .notch{ position:absolute; top:0; left:50%; transform:translateX(-50%); width:150px; height:28px; background:#0d1210; border-radius:0 0 18px 18px; z-index:80; }
+  .statusbar{ height:44px; display:flex; align-items:flex-end; justify-content:space-between; padding:0 26px 8px 26px; font-size:15px; font-weight:600; color:var(--text); flex-shrink:0; }
+  .statusbar .icons{display:flex;align-items:center;gap:5px;}
+
+  .screens-wrap{ position:relative; flex:1; overflow:hidden; }
+  .screen{ position:absolute; inset:0; background:var(--white); display:flex; flex-direction:column; }
+  .screen.hide{ display:none; }
+  .screen.push{ transform:translateX(100%); transition:transform .3s cubic-bezier(.4,0,.2,1); z-index:30; }
+  .screen.push.in{ transform:translateX(0); }
+
+  .content{ flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .content::-webkit-scrollbar{ display:none; }
+
+  .topbar{ display:flex; align-items:center; justify-content:space-between; padding:8px 16px 12px 16px; flex-shrink:0; background:#fff; position:relative; z-index:5;}
+  .topbar h1{ font-size:17px; font-weight:700; color:var(--text); }
+  .icon-btn{ width:34px;height:34px;border-radius:50%; display:flex;align-items:center;justify-content:center; background:transparent; border:none; cursor:pointer; color:var(--text); position:relative;}
+  .icon-btn:active{ background:var(--gray-bg); }
+  .icon-btn.help{ color:var(--green); }
+  .dot-badge{ position:absolute; top:4px; right:5px; width:8px;height:8px;border-radius:50%; background:#E53935; border:1.5px solid #fff; }
+
+  /* ===== HOME ===== */
+  #home .content{ padding:6px 18px 110px 18px; }
+  .brand-row{ display:flex; align-items:center; justify-content:space-between; padding:6px 0 2px 0; }
+  .brand-row .logo{ font-size:20px; font-weight:800; color:var(--green-dark); }
+  .brand-row .logo span{ font-weight:600; color:var(--text); }
+  .brand-sub{ font-size:12px; color:var(--text-faint); margin-bottom:14px; }
+  .brand-icons{ display:flex; gap:6px; }
+
+  .greeting-row{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  .greeting h2{ font-size:16.5px; font-weight:800; color:var(--text); }
+  .greeting p{ font-size:12.5px; color:var(--text-soft); margin-top:2px; }
+  .tutorial-btn{
+    display:flex; align-items:center; gap:5px; white-space:nowrap;
+    background:var(--green); color:#fff; border:none; padding:8px 12px; border-radius:20px;
+    font-size:12px; font-weight:700; cursor:pointer; flex-shrink:0;
+  }
+
+  .card-visual{
+    background:linear-gradient(135deg,#1B8A45,#0A4D22);
+    border-radius:20px; padding:18px 18px 16px 18px; color:#fff; margin-bottom:16px;
+    box-shadow:0 12px 26px rgba(15,107,48,.35);
+  }
+  .card-top{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:22px; }
+  .card-top .num{ font-size:12px; opacity:.9; margin-bottom:2px; letter-spacing:.03em;}
+  .card-top .cmr{ font-size:17px; font-weight:800; letter-spacing:.02em;}
+  .chip{ width:30px;height:22px;border-radius:5px; background:linear-gradient(135deg,#F4D97B,#C9A54A); margin-bottom:8px;}
+  .card-bottom{ display:flex; justify-content:space-between; align-items:flex-end; gap:10px; }
+  .card-bottom .l{ font-size:11px; opacity:.85; margin-bottom:3px;}
+  .card-bottom .v{ font-size:20px; font-weight:800; }
+  .card-bottom .sub{ font-size:10.5px; opacity:.75; margin-top:2px;}
+  .card-right{ text-align:right; }
+  .mc-dots{ display:flex; margin-top:6px; justify-content:flex-end;}
+  .mc-dots span{ width:16px;height:16px;border-radius:50%; }
+  .mc-dots span:first-child{ background:#EB001B; margin-right:-6px;}
+  .mc-dots span:last-child{ background:#F79E1B; opacity:.85;}
+  .estado-btn{
+    margin-top:12px; width:100%; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3);
+    color:#fff; padding:9px; border-radius:10px; font-size:12.5px; font-weight:700; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+
+  .feature-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .feature-card{
+    background:var(--gray-bg); border-radius:16px; padding:14px 12px; display:flex; flex-direction:column; min-height:190px;
+  }
+  .feature-num{
+    width:22px;height:22px;border-radius:50%; color:#fff; font-size:11px; font-weight:800;
+    display:flex; align-items:center; justify-content:center; margin-bottom:8px;
+  }
+  .feature-card .ic{ margin-bottom:6px; }
+  .feature-card h3{ font-size:13px; font-weight:800; color:var(--text); line-height:1.25; margin-bottom:4px;}
+  .feature-card p{ font-size:11px; color:var(--text-soft); line-height:1.4; flex:1;}
+  .feature-mini{ font-size:10px; color:var(--text-faint); margin:6px 0; }
+  .mini-cuotas{ display:flex; gap:3px; margin:4px 0 8px 0; }
+  .mini-cuotas span{ flex:1; text-align:center; font-size:9px; font-weight:700; padding:4px 0; border-radius:6px; background:#fff; color:var(--text-faint); border:1px solid var(--line);}
+  .mini-cuotas span.hl{ background:var(--green-light); color:var(--green-dark); border-color:var(--green);}
+  .mini-alert{ background:var(--amber-bg); border-radius:8px; padding:7px 8px; margin:4px 0 8px 0;}
+  .mini-alert .d{ font-size:10.5px; font-weight:800; color:var(--amber); }
+  .mini-alert .t{ font-size:9.5px; color:var(--text-soft); margin-top:1px;}
+  .mini-terms{ font-size:10.5px; margin:4px 0 8px 0; }
+  .mini-terms div{ display:flex; justify-content:space-between; padding:2px 0; color:var(--text-soft); }
+  .mini-terms b{ color:var(--text); font-weight:700; }
+  .mini-terms a{ color:var(--green-dark); font-weight:700; text-decoration:none; }
+  .feature-cta{
+    margin-top:auto; border:none; border-radius:10px; padding:8px; font-size:12px; font-weight:700; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:5px;
+  }
+
+  .section-title{ display:flex; align-items:center; gap:8px; margin:18px 0 4px 0; }
+  .section-num{ width:22px;height:22px;border-radius:50%; background:var(--green); color:#fff; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .section-title h3{ font-size:14.5px; font-weight:800; color:var(--text); }
+  .section-title .beta{ font-size:9.5px; font-weight:800; color:var(--green-dark); background:var(--green-light); padding:2px 7px; border-radius:10px; margin-left:2px;}
+  .section-sub{ font-size:11.5px; color:var(--text-soft); margin:0 0 10px 30px; }
+
+  .chat-card{ background:var(--gray-bg); border-radius:16px; padding:12px; margin-bottom:6px; }
+  .chat-msgs{ display:flex; flex-direction:column; gap:8px; max-height:210px; overflow-y:auto; margin-bottom:10px; padding-right:2px;}
+  .chat-msgs::-webkit-scrollbar{ display:none; }
+  .msg{ max-width:82%; padding:9px 11px; border-radius:13px; font-size:12px; line-height:1.45; }
+  .msg.bot{ background:#fff; color:var(--text); border:1px solid var(--line); align-self:flex-start; border-bottom-left-radius:4px;}
+  .msg.user{ background:var(--green-light); color:var(--green-darker); align-self:flex-end; border-bottom-right-radius:4px; font-weight:600;}
+  .msg .time{ display:block; font-size:9px; color:var(--text-faint); margin-top:4px; font-weight:400;}
+  .chat-suggest{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .chip-btn{ background:#fff; border:1px solid var(--line); border-radius:16px; padding:6px 11px; font-size:11px; font-weight:600; color:var(--text-soft); cursor:pointer; }
+  .chip-btn:active{ background:var(--green-light); border-color:var(--green); color:var(--green-dark);}
+  .chat-input-row{ display:flex; gap:8px; }
+  .chat-input-row input{ flex:1; border:1px solid var(--line); border-radius:20px; padding:10px 14px; font-size:12.5px; outline:none; font-family:inherit;}
+  .chat-input-row input:focus{ border-color:var(--green); }
+  .chat-send{ width:38px;height:38px;border-radius:50%; background:var(--green); color:#fff; border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;}
+
+  .hist-list{ margin-bottom:6px; }
+  .hist-item{ display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--line); }
+  .hist-ic{ width:36px;height:36px;border-radius:10px; background:var(--blue-bg); color:var(--blue-tx); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .hist-body{ flex:1; min-width:0; }
+  .hist-body .t{ font-size:12.5px; font-weight:700; color:var(--text); }
+  .hist-body .d{ font-size:10.5px; color:var(--text-faint); margin-top:1px;}
+  .hist-cuotas{ font-size:10.5px; font-weight:700; color:var(--green-dark); background:var(--green-light); padding:3px 8px; border-radius:10px; white-space:nowrap;}
+  .hist-right{ text-align:right; flex-shrink:0; }
+  .hist-right .cm{ font-size:9.5px; color:var(--text-faint); }
+  .hist-right .cv{ font-size:12.5px; font-weight:800; color:var(--text); margin-bottom:4px;}
+  .hist-compare{ font-size:10px; font-weight:700; color:var(--green-dark); background:#fff; border:1px solid var(--green); padding:4px 8px; border-radius:8px; cursor:pointer; }
+
+  /* ===== SIMULADOR ===== */
+  .sim-tabs{ display:flex; padding:0 16px; border-bottom:1px solid var(--line); }
+  .sim-tab{ flex:1; text-align:center; padding:0 0 12px 0; font-size:13.5px; font-weight:700; color:var(--text-faint); background:none; border:none; cursor:pointer; border-bottom:2px solid transparent; position:relative; top:1px;}
+  .sim-tab.active{ color:var(--green-dark); border-bottom:2px solid var(--green); }
+  .sim-body{ padding:16px 16px 30px 16px; }
+  .real-data-box{
+    display:flex; align-items:center; gap:10px; background:var(--blue-bg); border-radius:12px; padding:11px 13px; margin-bottom:18px;
+  }
+  .real-data-box .ic{ color:var(--blue-tx); flex-shrink:0; }
+  .real-data-box .txt{ flex:1; font-size:11.5px; color:var(--text); line-height:1.4;}
+  .real-data-box b{ color:var(--blue-tx); }
+  .real-data-box button{ background:#fff; border:1px solid var(--blue); color:var(--blue-tx); font-size:10.5px; font-weight:700; padding:6px 9px; border-radius:8px; cursor:pointer; white-space:nowrap;}
+  .field-label{ font-size:13px; font-weight:700; color:var(--text); margin-bottom:8px; }
+  .amount-input-wrap{ display:flex; align-items:center; border:1.5px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:6px; transition:border-color .15s;}
+  .amount-input-wrap:focus-within{ border-color:var(--green); }
+  .amount-input-wrap span{ font-size:17px; font-weight:700; color:var(--text); margin-right:4px;}
+  .amount-input-wrap input{ border:none; outline:none; font-size:17px; font-weight:700; color:var(--text); width:100%; font-family:inherit;}
+  .warn-text{ font-size:11px; color:#C0392B; margin-bottom:14px; min-height:14px; }
+  .cuotas-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0 22px 0; }
+  .cuota-btn{ padding:11px 4px; border-radius:12px; border:1.5px solid var(--line); background:#fff; text-align:center; cursor:pointer; font-size:13px; font-weight:700; color:var(--text); line-height:1.3;}
+  .cuota-btn small{ display:block; font-size:10px; font-weight:600; color:var(--text-faint); }
+  .cuota-btn.active{ border-color:var(--green); background:var(--green-light); color:var(--green-dark); }
+  .cuota-btn.active small{ color:var(--green-dark); }
+  .result-title{ font-size:13.5px; font-weight:700; color:var(--text); margin-bottom:10px; }
+  .result-grid{ display:grid; grid-template-columns:repeat(3,1fr); background:var(--gray-bg); border-radius:14px; padding:14px 10px; margin-bottom:18px; gap:6px;}
+  .result-grid .col{ text-align:center; }
+  .result-grid .col .l{ font-size:10.5px; color:var(--text-soft); margin-bottom:4px; }
+  .result-grid .col .v{ font-size:14px; font-weight:800; color:var(--green-dark); }
+  .result-grid .col:nth-child(2) .v, .result-grid .col:last-child .v{ color:var(--text); }
+  .compose-title{ font-size:13.5px; font-weight:700; color:var(--text); margin-bottom:12px; }
+  .donut-row{ display:flex; align-items:center; gap:18px; margin-bottom:18px; }
+  .legend{ flex:1; }
+  .legend-item{ display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:12.5px; }
+  .legend-item .dot{ width:9px;height:9px;border-radius:50%; flex-shrink:0;}
+  .legend-item .lbl{ color:var(--text-soft); flex:1; }
+  .legend-item .val{ font-weight:700; color:var(--text); }
+  .tip-box{ display:flex; gap:10px; align-items:flex-start; background:var(--amber-bg); border-radius:12px; padding:12px 14px; margin-bottom:14px;}
+  .tip-box .ic{ color:var(--amber); flex-shrink:0; margin-top:1px; }
+  .tip-box strong{ display:block; font-size:12.5px; color:var(--text); margin-bottom:2px; }
+  .tip-box span{ font-size:12px; color:var(--text-soft); line-height:1.4; }
+  .sim-actions{ display:flex; gap:10px; }
+  .btn-outline{ flex:1; background:#fff; border:1.5px solid var(--green); color:var(--green-dark); font-weight:700; font-size:12.5px; padding:11px; border-radius:12px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;}
+  .btn-solid{ flex:1; background:var(--green); border:none; color:#fff; font-weight:700; font-size:12.5px; padding:11px; border-radius:12px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;}
+  .toast{
+    position:absolute; left:50%; bottom:100px; transform:translateX(-50%) translateY(10px); opacity:0;
+    background:#1B1F23; color:#fff; font-size:12px; font-weight:600; padding:10px 16px; border-radius:20px;
+    z-index:200; transition:.25s; pointer-events:none; white-space:nowrap;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .adelanto-summary{ background:var(--green-light); border-radius:14px; padding:16px; margin-top:6px; text-align:center;}
+  .adelanto-summary .l{ font-size:12px; color:var(--text-soft); margin-bottom:4px;}
+  .adelanto-summary .v{ font-size:24px; font-weight:800; color:var(--green-dark); }
+  .adelanto-summary .sub{ font-size:11.5px; color:var(--text-faint); margin-top:4px;}
+
+  /* ===== DETALLE ===== */
+  .cat-chart{ margin:0 16px 16px 16px; background:var(--gray-bg); border-radius:14px; padding:14px 16px; }
+  .cat-chart .t{ font-size:12.5px; font-weight:700; color:var(--text); margin-bottom:10px;}
+  .stack-bar{ display:flex; width:100%; height:12px; border-radius:8px; overflow:hidden; margin-bottom:10px; }
+  .stack-bar div{ height:100%; }
+  .cat-legend{ display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; }
+  .cat-legend .it{ display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-soft); }
+  .cat-legend .sq{ width:8px;height:8px;border-radius:3px; flex-shrink:0;}
+  .cat-legend b{ color:var(--text); margin-left:auto; font-size:11px;}
+
+  .summary-card{ margin:0 16px 14px 16px; background:var(--gray-bg); border-radius:14px; padding:14px 16px; display:flex; align-items:center; justify-content:space-between;}
+  .summary-card .label{ font-size:12px; color:var(--text-soft); margin-bottom:4px;}
+  .summary-card .amount{ font-size:22px; font-weight:800; color:var(--green-dark); }
+  .month-select{ display:flex; align-items:center; gap:5px; font-size:12.5px; font-weight:600; color:var(--text); background:#fff; border:1px solid var(--line); padding:7px 10px; border-radius:10px; cursor:pointer;}
+  .tabs{ display:flex; gap:8px; padding:0 16px 14px 16px; overflow-x:auto; }
+  .tab-pill{ flex-shrink:0; padding:8px 14px; border-radius:20px; font-size:12.5px; font-weight:700; background:var(--gray-bg); color:var(--text-soft); border:none; cursor:pointer; white-space:nowrap;}
+  .tab-pill.active{ color:#fff; }
+  .charge-list{ padding:0 16px; }
+  .charge-item{ border-bottom:1px solid var(--line); padding:13px 0; }
+  .charge-row{ display:flex; align-items:flex-start; gap:12px; cursor:pointer; }
+  .charge-ic{ width:38px;height:38px;border-radius:10px; display:flex;align-items:center;justify-content:center; color:#fff; flex-shrink:0;}
+  .charge-body{ flex:1; min-width:0; }
+  .charge-title-row{ display:flex; justify-content:space-between; gap:8px; }
+  .charge-title{ font-size:14px; font-weight:700; color:var(--text); }
+  .charge-amount{ font-size:14px; font-weight:700; color:var(--text); white-space:nowrap; }
+  .charge-date{ font-size:12px; color:var(--text-faint); margin-top:2px;}
+  .cat-tag{ display:inline-block; font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:8px; margin-top:5px;}
+  .charge-chev{ color:var(--text-faint); transition:transform .2s; flex-shrink:0; margin-top:3px;}
+  .charge-item.open .charge-chev{ transform:rotate(180deg); }
+  .charge-detail{ max-height:0; overflow:hidden; transition:max-height .3s ease; font-size:12.5px; color:var(--text-soft); line-height:1.55;}
+  .charge-item.open .charge-detail{ max-height:260px; padding-top:10px; }
+  .charge-detail-inner{ padding-left:50px; }
+  .detail-list{ margin-top:8px; padding-left:16px; }
+  .detail-list li{ margin-bottom:4px; }
+  .detail-link{ display:inline-block; margin-top:8px; font-size:11.5px; font-weight:700; color:var(--green-dark); cursor:pointer; text-decoration:underline; }
+  .glossary-cta{ margin:16px; padding:14px 16px; background:var(--green-light); border-radius:14px; display:flex; align-items:center; gap:12px; cursor:pointer;}
+  .glossary-cta .ic{ color:var(--green-dark); flex-shrink:0;}
+  .glossary-cta .txt strong{ display:block; font-size:13.5px; color:var(--text); font-weight:700; }
+  .glossary-cta .txt span{ font-size:12px; color:var(--text-soft); }
+  .glossary-cta .chev{ margin-left:auto; color:var(--green-dark); }
+  .empty-state{ text-align:center; padding:50px 30px; color:var(--text-faint); font-size:13px; }
+
+  /* ===== GLOSARIO ===== */
+  .search-wrap{ margin:0 16px 14px 16px; display:flex; align-items:center; gap:8px; border:1.5px solid var(--line); border-radius:12px; padding:10px 13px;}
+  .search-wrap svg{ color:var(--text-faint); flex-shrink:0; }
+  .search-wrap input{ border:none; outline:none; font-size:13px; width:100%; font-family:inherit; }
+  .term-item{ margin:0 16px 10px 16px; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .term-head{ display:flex; align-items:center; justify-content:space-between; padding:13px 15px; cursor:pointer; }
+  .term-head .n{ font-size:13.5px; font-weight:800; color:var(--text); }
+  .term-head .abbr{ font-size:10px; font-weight:800; color:#fff; background:var(--green); padding:2px 7px; border-radius:8px; margin-right:8px;}
+  .term-body{ max-height:0; overflow:hidden; transition:max-height .25s ease; background:var(--gray-bg); }
+  .term-item.open .term-body{ max-height:200px; }
+  .term-body-in{ padding:0 15px 14px 15px; font-size:12px; color:var(--text-soft); line-height:1.55; }
+
+  /* ===== ALERTAS ===== */
+  .alert-card{ margin:0 16px 12px 16px; border-radius:14px; padding:14px; display:flex; gap:12px; }
+  .alert-card .ic{ width:38px;height:38px;border-radius:10px; display:flex;align-items:center;justify-content:center; flex-shrink:0;}
+  .alert-card .txt strong{ display:block; font-size:13px; color:var(--text); margin-bottom:2px;}
+  .alert-card .txt p{ font-size:11.5px; color:var(--text-soft); line-height:1.4; }
+  .alert-card .txt .time{ font-size:10px; color:var(--text-faint); margin-top:5px; display:block; }
+  .toggle-row{ display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--line);}
+  .toggle-row .t{ font-size:13px; font-weight:600; color:var(--text); }
+  .toggle-row .s{ font-size:11px; color:var(--text-faint); }
+  .switch{ width:42px; height:24px; border-radius:20px; background:var(--line); position:relative; cursor:pointer; flex-shrink:0; transition:.2s;}
+  .switch.on{ background:var(--green); }
+  .switch .knob{ width:19px;height:19px;border-radius:50%; background:#fff; position:absolute; top:2.5px; left:2.5px; transition:.2s; box-shadow:0 1px 3px rgba(0,0,0,.3);}
+  .switch.on .knob{ left:20.5px; }
+  .section-label{ padding:16px 16px 8px 16px; font-size:12px; font-weight:800; color:var(--text-faint); text-transform:uppercase; letter-spacing:.04em; }
+
+  /* ===== PERFIL ===== */
+  .profile-head{ display:flex; flex-direction:column; align-items:center; padding:20px 16px 22px 16px; }
+  .avatar{ width:74px;height:74px;border-radius:50%; background:linear-gradient(135deg,var(--green),var(--green-dark)); color:#fff; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:800; margin-bottom:10px;}
+  .profile-head h2{ font-size:17px; font-weight:800; color:var(--text); }
+  .profile-head p{ font-size:12px; color:var(--text-faint); margin-top:2px;}
+  .list-row{ display:flex; align-items:center; gap:12px; padding:13px 16px; border-bottom:1px solid var(--line); cursor:pointer;}
+  .list-row .ic{ width:34px;height:34px;border-radius:9px; background:var(--gray-bg); display:flex;align-items:center;justify-content:center; color:var(--text-soft); flex-shrink:0;}
+  .list-row .t{ font-size:13.5px; font-weight:600; color:var(--text); flex:1;}
+  .list-row .chev{ color:var(--text-faint); }
+  .list-row.danger .t{ color:#C0392B; }
+  .list-row.danger .ic{ background:#FDECEA; color:#C0392B; }
+
+  /* ===== COMPARAR ===== */
+  .compare-table{ margin:0 16px 16px 16px; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .compare-row{ display:grid; grid-template-columns:1fr 1fr 1fr; padding:11px 12px; font-size:12px; border-bottom:1px solid var(--line); align-items:center;}
+  .compare-row:last-child{ border-bottom:none; }
+  .compare-row.head{ background:var(--gray-bg); font-weight:800; color:var(--text-soft); font-size:10.5px; text-transform:uppercase;}
+  .compare-row .best{ color:var(--green-dark); font-weight:800; }
+  .compare-hl{ background:var(--green-pale); }
+
+  /* ===== BOTTOM NAV ===== */
+  .bottom-nav{ display:flex; align-items:center; justify-content:space-around; padding:8px 4px 10px 4px; border-top:1px solid var(--line); background:#fff; flex-shrink:0; position:relative; z-index:40;}
+  .bottom-nav.hidden{ display:none; }
+  .nav-item{ display:flex; flex-direction:column; align-items:center; gap:3px; font-size:9.5px; color:var(--text-faint); font-weight:700; background:none; border:none; cursor:pointer; width:54px;}
+  .nav-item.active{ color:var(--green-dark); }
+  .nav-item .nav-ic{ width:24px; height:24px; display:flex; align-items:center; justify-content:center;}
+  .nav-item.main .nav-ic{ width:42px; height:42px; border-radius:50%; background:var(--green); color:#fff; margin-top:-20px; box-shadow:0 6px 14px rgba(31,162,74,.45); border:4px solid #fff;}
+  .nav-item.main.active .nav-ic{ background:var(--green-dark); }
+
+  /* ===== TUTORIAL MODAL ===== */
+  .modal-overlay{ position:absolute; inset:0; background:rgba(10,20,12,.55); z-index:100; display:flex; align-items:center; justify-content:center; padding:26px; opacity:0; pointer-events:none; transition:opacity .25s;}
+  .modal-overlay.show{ opacity:1; pointer-events:auto; }
+  .tut-card{ background:#fff; border-radius:20px; padding:26px 22px 20px 22px; width:100%; max-width:320px; text-align:center; transform:translateY(10px); transition:transform .25s;}
+  .modal-overlay.show .tut-card{ transform:translateY(0); }
+  .tut-ic{ width:60px;height:60px;border-radius:16px; background:var(--green-light); color:var(--green-dark); display:flex; align-items:center; justify-content:center; margin:0 auto 16px auto;}
+  .tut-card h3{ font-size:16px; font-weight:800; color:var(--text); margin-bottom:8px;}
+  .tut-card p{ font-size:12.5px; color:var(--text-soft); line-height:1.55; margin-bottom:18px;}
+  .tut-dots{ display:flex; justify-content:center; gap:6px; margin-bottom:18px;}
+  .tut-dots span{ width:6px;height:6px;border-radius:50%; background:var(--line); }
+  .tut-dots span.active{ background:var(--green); width:16px; border-radius:4px; transition:.2s;}
+  .tut-actions{ display:flex; gap:10px; }
+  .tut-skip{ font-size:12px; color:var(--text-faint); font-weight:700; background:none; border:none; cursor:pointer; padding:11px; }
+  .tut-next{ flex:1; background:var(--green); color:#fff; border:none; border-radius:12px; padding:11px; font-size:13px; font-weight:800; cursor:pointer;}
+
+  ::selection{ background:var(--green-light); }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="notch"></div>
+  <div class="statusbar">
+    <span id="clock">9:41</span>
+    <div class="icons">
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="none"><rect x="0" y="8" width="3" height="4" rx="0.5" fill="black"/><rect x="5" y="5" width="3" height="7" rx="0.5" fill="black"/><rect x="10" y="2" width="3" height="10" rx="0.5" fill="black"/><rect x="15" y="0" width="3" height="12" rx="0.5" fill="black"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 10.5C8.6 10.5 9.1 10.05 9.1 9.5C9.1 8.95 8.6 8.5 8 8.5C7.4 8.5 6.9 8.95 6.9 9.5C6.9 10.05 7.4 10.5 8 10.5Z" fill="black"/><path d="M8 6.5C9.3 6.5 10.4 6.9 11.3 7.7L12.2 6.6C11 5.6 9.6 5 8 5C6.4 5 5 5.6 3.8 6.6L4.7 7.7C5.6 6.9 6.7 6.5 8 6.5Z" fill="black"/><path d="M8 2.5C10.4 2.5 12.6 3.4 14.3 4.9L15.2 3.8C13.2 2.1 10.7 1 8 1C5.3 1 2.8 2.1 0.8 3.8L1.7 4.9C3.4 3.4 5.6 2.5 8 2.5Z" fill="black"/></svg>
+      <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="black" fill="none"/><rect x="2.5" y="2.5" width="16" height="7" rx="1.3" fill="black"/><rect x="21" y="4" width="1.6" height="4" rx="0.8" fill="black"/></svg>
+    </div>
+  </div>
+
+  <div class="screens-wrap" id="screens-wrap">
+
+    <!-- ================= HOME ================= -->
+    <div class="screen" id="home">
+      <div class="content">
+        <div style="padding:6px 18px 0 18px;">
+          <div class="brand-row">
+            <div class="logo">CMR <span>Transparente</span></div>
+            <div class="brand-icons">
+              <button class="icon-btn" onclick="goTo('alertas')">
+                <span class="dot-badge"></span>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M6 10a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 14 6 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </button>
+              <button class="icon-btn help" onclick="openTutorial(0)">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.6"/><path d="M9.5 9.2c0-1.3 1.1-2.3 2.5-2.3s2.5 1 2.5 2.2c0 1.6-2.3 1.7-2.4 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1" fill="currentColor"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="brand-sub">Entiende, decide y ahorra</div>
+
+          <div class="greeting-row">
+            <div class="greeting">
+              <h2>Hola, Andrea 👋</h2>
+              <p>Aquí tienes el resumen de tu tarjeta CMR.</p>
+            </div>
+            <button class="tutorial-btn" onclick="openTutorial(0)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M8 5v14l11-7-11-7Z" fill="white"/></svg>
+              Tutorial rápido
+            </button>
+          </div>
+
+          <div class="card-visual">
+            <div class="card-top">
+              <div>
+                <div class="num">**** **** **** 1234</div>
+              </div>
+              <div class="cmr">CMR</div>
+            </div>
+            <div class="card-bottom">
+              <div>
+                <div class="chip"></div>
+                <div class="l">Línea disponible</div>
+                <div class="v" id="home-linea">S/ 3,250.00</div>
+                <div class="sub">de S/ 5,000.00</div>
+              </div>
+              <div class="card-right">
+                <div class="l">Pago mínimo</div>
+                <div class="v" style="font-size:16px;" id="home-pago-min">S/ 187.30</div>
+                <div class="sub">Vence el 25 may. 2024</div>
+                <div class="mc-dots"><span></span><span></span></div>
+              </div>
+            </div>
+            <button class="estado-btn" onclick="goTo('detalle')">
+              Ver estado de cuenta
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+
+          <div class="feature-grid">
+            <div class="feature-card">
+              <div class="feature-num" style="background:var(--green);">1</div>
+              <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="var(--green-dark)" stroke-width="1.6"/><path d="M8 8h8M8 12h8M8 16h5" stroke="var(--green-dark)" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+              <h3>Explicación de cobros</h3>
+              <p>Entiende cada cargo, interés y comisión de forma clara.</p>
+              <button class="feature-cta" style="background:var(--green-light); color:var(--green-dark);" onclick="goTo('detalle')">Ver detalle
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+
+            <div class="feature-card">
+              <div class="feature-num" style="background:var(--blue);">2</div>
+              <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20V8" stroke="var(--blue-tx)" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <h3>Simulador de intereses</h3>
+              <p>Simula y compara cuotas antes de comprar.</p>
+              <div class="feature-mini">Ejemplo: compra de S/ 1,000</div>
+              <div class="mini-cuotas">
+                <span>3<br>cuotas</span><span>6<br>cuotas</span><span class="hl">12<br>cuotas</span><span>18<br>cuotas</span><span>24<br>cuotas</span>
+              </div>
+              <button class="feature-cta" style="background:var(--blue); color:#fff; margin-top:0;" onclick="goToSimuladorTab('compra')">Simular ahora
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+
+            <div class="feature-card">
+              <div class="feature-num" style="background:var(--orange);">3</div>
+              <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M6 10a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 14 6 10Z" stroke="var(--orange-tx)" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" stroke="var(--orange-tx)" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+              <h3>Alertas inteligentes</h3>
+              <p>Recibe recordatorios y recomendaciones personalizadas.</p>
+              <div class="mini-alert">
+                <div class="d">Próximo pago</div>
+                <div class="t">25 may. 2024 · Paga a tiempo y evita intereses.</div>
+              </div>
+              <button class="feature-cta" style="background:var(--orange-bg); color:var(--orange-tx); margin-top:0;" onclick="goTo('alertas')">Ver alertas
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+
+            <div class="feature-card">
+              <div class="feature-num" style="background:var(--violet);">4</div>
+              <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5A2.5 2.5 0 0 1 17.5 21H6.5A2.5 2.5 0 0 1 4 18.5v-13Z" stroke="var(--violet-tx)" stroke-width="1.6"/><path d="M8 8h8M8 12h5" stroke="var(--violet-tx)" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+              <h3>Glosario financiero</h3>
+              <p>Aprende conceptos clave en lenguaje sencillo.</p>
+              <div class="mini-terms">
+                <div><b>TEA</b><a onclick="goToTerm('TEA')">¿Qué es?</a></div>
+                <div><b>TCEA</b><a onclick="goToTerm('TCEA')">¿Qué es?</a></div>
+                <div><b>Comisiones</b><a onclick="goToTerm('Comisión de membresía')">¿Qué es?</a></div>
+              </div>
+              <button class="feature-cta" style="background:var(--violet-bg); color:var(--violet-tx); margin-top:0;" onclick="goTo('glosario')">Explorar
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="section-title">
+            <div class="section-num">5</div>
+            <h3>Asistente IA CMR</h3>
+            <span class="beta">Beta</span>
+          </div>
+          <div class="section-sub">Resuelve tus dudas al instante</div>
+          <div class="chat-card">
+            <div class="chat-msgs" id="chat-msgs"></div>
+            <div class="chat-suggest" id="chat-suggest"></div>
+            <div class="chat-input-row">
+              <input type="text" id="chat-input" placeholder="Preguntar otra duda…" onkeydown="if(event.key==='Enter')sendChat()">
+              <button class="chat-send" onclick="sendChat()" aria-label="Enviar">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 12h16M14 6l6 6-6 6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top:22px;">
+            <div class="section-num" style="background:var(--blue);">6</div>
+            <h3 style="flex:1;">Historial de simulaciones</h3>
+            <a style="font-size:12px; font-weight:700; color:var(--green-dark); cursor:pointer;" onclick="goTo('historial')">Ver todas ›</a>
+          </div>
+          <div class="section-sub">Consulta y compara tus simulaciones recientes</div>
+          <div class="hist-list" id="hist-list-home"></div>
+        </div>
+      </div>
+      <div class="bottom-nav" id="nav-bar"></div>
+    </div>
+
+    <!-- ================= SIMULADOR ================= -->
+    <div class="screen" id="simulador">
+      <div class="topbar">
+        <div style="width:34px;"></div>
+        <h1>Simulador de intereses</h1>
+        <button class="icon-btn help" onclick="openTutorial(2)">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.6"/><path d="M9.5 9.2c0-1.3 1.1-2.3 2.5-2.3s2.5 1 2.5 2.2c0 1.6-2.3 1.7-2.4 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <div class="sim-tabs">
+        <button class="sim-tab active" id="tab-compra" onclick="switchSimTab('compra')">Simular compra</button>
+        <button class="sim-tab" id="tab-adelanto" onclick="switchSimTab('adelanto')">Simular adelanto</button>
+      </div>
+      <div class="content">
+        <div class="sim-body" id="body-compra">
+          <div class="real-data-box">
+            <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 10h18" stroke="currentColor" stroke-width="1.6"/></svg></div>
+            <div class="txt">Usamos los datos <b>reales</b> de tu tarjeta: línea disponible <b>S/ 3,250.00</b> de S/ 5,000.00.</div>
+            <button onclick="usarLineaDisponible()">Usar línea</button>
+          </div>
+
+          <div class="field-label">1. Ingresa el monto de tu compra</div>
+          <div class="amount-input-wrap">
+            <span>S/</span>
+            <input type="text" inputmode="decimal" id="monto-input" value="1,000.00">
+          </div>
+          <div class="warn-text" id="monto-warn"></div>
+
+          <div class="field-label">2. Selecciona el número de cuotas</div>
+          <div class="cuotas-grid" id="cuotas-grid">
+            <button class="cuota-btn" data-c="3">3<small>cuotas</small></button>
+            <button class="cuota-btn active" data-c="6">6<small>cuotas</small></button>
+            <button class="cuota-btn" data-c="9">9<small>cuotas</small></button>
+            <button class="cuota-btn" data-c="12">12<small>cuotas</small></button>
+            <button class="cuota-btn" data-c="18">18<small>cuotas</small></button>
+            <button class="cuota-btn" data-c="24">24<small>cuotas</small></button>
+          </div>
+
+          <div class="result-title" id="result-title">Resultado de la simulación (6 cuotas)</div>
+          <div class="result-grid">
+            <div class="col"><div class="l">Interés total</div><div class="v" id="r-interes">S/ 124.20</div></div>
+            <div class="col"><div class="l">Total a pagar</div><div class="v" id="r-total">S/ 1,124.20</div></div>
+            <div class="col"><div class="l">Cuota mensual</div><div class="v" id="r-cuota">S/ 187.37</div></div>
+          </div>
+
+          <div class="compose-title">Así se compone tu pago</div>
+          <div class="donut-row">
+            <svg width="120" height="120" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="48" fill="none" stroke="#E6E8EB" stroke-width="16"/>
+              <circle id="donut-arc" cx="60" cy="60" r="48" fill="none" stroke="#2F80ED" stroke-width="16" stroke-dasharray="0 301.6" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+            </svg>
+            <div class="legend">
+              <div class="legend-item"><div class="dot" style="background:#2F80ED"></div><div class="lbl">Monto de compra</div><div class="val" id="leg-monto">S/ 1,000.00</div></div>
+              <div class="legend-item"><div class="dot" style="background:#FF9800"></div><div class="lbl">Intereses</div><div class="val" id="leg-interes">S/ 124.20</div></div>
+            </div>
+          </div>
+
+          <div class="tip-box">
+            <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4.9 1 .9 1.7v.4h5.2v-.4c0-.7.3-1.3.9-1.7A6 6 0 0 0 12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 19h5M10.2 21h3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+            <div><strong>¡Tip CMR Transparente!</strong><span id="tip-text">Entre menos cuotas elijas, menos intereses pagarás.</span></div>
+          </div>
+
+          <div class="sim-actions">
+            <button class="btn-outline" onclick="descargarSimulacion()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0 4-4m-4 4-4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              Descargar
+            </button>
+            <button class="btn-solid" onclick="guardarSimulacion()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12l4.5 4.5L19 7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Guardar simulación
+            </button>
+          </div>
+        </div>
+
+        <div class="sim-body" id="body-adelanto" style="display:none;">
+          <div class="real-data-box">
+            <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+            <div class="txt">Tu deuda actual utilizada es <b>S/ 1,750.00</b> sobre tu línea de S/ 5,000.00.</div>
+            <button onclick="usarDeudaActual()">Usar deuda</button>
+          </div>
+          <div class="field-label">1. Saldo pendiente a la fecha</div>
+          <div class="amount-input-wrap"><span>S/</span><input type="text" inputmode="decimal" id="saldo-input" value="600.00"></div>
+          <div style="height:10px;"></div>
+          <div class="field-label">2. Cuotas pendientes por pagar</div>
+          <div class="cuotas-grid" id="pend-grid">
+            <button class="cuota-btn" data-p="2">2<small>cuotas</small></button>
+            <button class="cuota-btn active" data-p="4">4<small>cuotas</small></button>
+            <button class="cuota-btn" data-p="6">6<small>cuotas</small></button>
+          </div>
+          <div class="result-title">Si adelantas hoy tu pago</div>
+          <div class="adelanto-summary">
+            <div class="l">Ahorro estimado en intereses</div>
+            <div class="v" id="ahorro-val">S/ 42.60</div>
+            <div class="sub" id="ahorro-sub">Al cancelar tus 4 cuotas restantes de una sola vez</div>
+          </div>
+          <div style="height:16px;"></div>
+          <div class="sim-actions">
+            <button class="btn-outline" onclick="descargarAdelanto()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0 4-4m-4 4-4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              Descargar
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-nav" id="nav-bar-sim"></div>
+    </div>
+
+    <!-- ================= ALERTAS ================= -->
+    <div class="screen" id="alertas">
+      <div class="topbar"><div style="width:34px;"></div><h1>Alertas inteligentes</h1><div style="width:34px;"></div></div>
+      <div class="content">
+        <div class="section-label">Recientes</div>
+        <div class="alert-card" style="background:var(--amber-bg);">
+          <div class="ic" style="background:var(--amber); color:#fff;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="white" stroke-width="1.8"/><path d="M12 7v5l3 3" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          <div class="txt"><strong>Tu próximo pago vence pronto</strong><p>El pago mínimo de S/ 187.30 vence el 25 may. 2024. Paga a tiempo para evitar intereses moratorios.</p><span class="time">Hace 2 horas</span></div>
+        </div>
+        <div class="alert-card" style="background:var(--violet-bg);">
+          <div class="ic" style="background:var(--violet); color:#fff;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20V8" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          <div class="txt"><strong>Ahorra eligiendo menos cuotas</strong><p>Si financias en 6 cuotas en vez de 12, pagarías S/ 80.50 menos en intereses aproximadamente.</p><span class="time">Ayer</span></div>
+        </div>
+        <div class="alert-card" style="background:var(--blue-bg);">
+          <div class="ic" style="background:var(--blue); color:#fff;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="white" stroke-width="1.6"/><path d="M8 8h8M8 12h8M8 16h5" stroke="white" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <div class="txt"><strong>Nuevo cobro identificado</strong><p>Se registró una comisión por membresía de S/ 12.90 en tu último período.</p><span class="time">15 may. 2024</span></div>
+        </div>
+        <div class="section-label">Preferencias de notificación</div>
+        <div class="toggle-row"><div><div class="t">Recordatorios de pago</div><div class="s">Fechas de vencimiento y pago mínimo</div></div><div class="switch on" onclick="this.classList.toggle('on')"><div class="knob"></div></div></div>
+        <div class="toggle-row"><div><div class="t">Consejos de ahorro</div><div class="s">Recomendaciones sobre cuotas e intereses</div></div><div class="switch on" onclick="this.classList.toggle('on')"><div class="knob"></div></div></div>
+        <div class="toggle-row"><div><div class="t">Promociones</div><div class="s">Ofertas y beneficios CMR</div></div><div class="switch" onclick="this.classList.toggle('on')"><div class="knob"></div></div></div>
+        <div style="height:20px;"></div>
+      </div>
+      <div class="bottom-nav" id="nav-bar-alertas"></div>
+    </div>
+
+    <!-- ================= PERFIL ================= -->
+    <div class="screen" id="perfil">
+      <div class="topbar"><div style="width:34px;"></div><h1>Mi cuenta</h1><div style="width:34px;"></div></div>
+      <div class="content">
+        <div class="profile-head">
+          <div class="avatar">A</div>
+          <h2>Andrea Ramírez</h2>
+          <p>Tarjeta CMR **** 1234</p>
+        </div>
+        <div class="section-label">Cuenta</div>
+        <div class="list-row" onclick="goTo('detalle')"><div class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.6"/></svg></div><div class="t">Datos personales</div><div class="chev">›</div></div>
+        <div class="list-row"><div class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div><div class="t">Seguridad y contraseña</div><div class="chev">›</div></div>
+        <div class="list-row" onclick="goTo('glosario')"><div class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5A2.5 2.5 0 0 1 17.5 21H6.5A2.5 2.5 0 0 1 4 18.5v-13Z" stroke="currentColor" stroke-width="1.6"/></svg></div><div class="t">Glosario financiero</div><div class="chev">›</div></div>
+        <div class="list-row" onclick="goTo('alertas')"><div class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M6 10a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 14 6 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div><div class="t">Preferencias de alertas</div><div class="chev">›</div></div>
+        <div class="list-row" onclick="openTutorial(0)"><div class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.6"/></svg></div><div class="t">Ver tutorial rápido</div><div class="chev">›</div></div>
+        <div class="section-label">Otros</div>
+        <div class="list-row danger"><div class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="t">Cerrar sesión</div></div>
+        <div style="height:20px;"></div>
+      </div>
+      <div class="bottom-nav" id="nav-bar-perfil"></div>
+    </div>
+
+    <!-- ================= DETALLE (push) ================= -->
+    <div class="screen push" id="detalle">
+      <div class="topbar">
+        <button class="icon-btn" onclick="closePush('detalle')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <h1>Detalle de cobros</h1>
+        <button class="icon-btn help" onclick="openTutorial(1)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.6"/><path d="M9.5 9.2c0-1.3 1.1-2.3 2.5-2.3s2.5 1 2.5 2.2c0 1.6-2.3 1.7-2.4 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1" fill="currentColor"/></svg></button>
+      </div>
+      <div class="content">
+        <div class="cat-chart">
+          <div class="t">Distribución de cobros por categoría</div>
+          <div class="stack-bar" id="stack-bar"></div>
+          <div class="cat-legend" id="cat-legend"></div>
+        </div>
+        <div class="summary-card">
+          <div><div class="label">Total de cobros del período</div><div class="amount" id="total-cobros">S/ 499.70</div></div>
+          <div class="month-select" onclick="cycleMonth()"><span id="month-label">Mayo 2024</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+        <div class="tabs" id="tabs"></div>
+        <div class="charge-list" id="charge-list"></div>
+        <div class="glossary-cta" onclick="goTo('glosario')">
+          <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5A2.5 2.5 0 0 1 17.5 21H6.5A2.5 2.5 0 0 1 4 18.5v-13Z" stroke="currentColor" stroke-width="1.6"/><path d="M8 8h8M8 12h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <div class="txt"><strong>¿Tienes dudas sobre algún cobro?</strong><span>Consulta nuestro glosario financiero</span></div>
+          <div class="chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= GLOSARIO (push) ================= -->
+    <div class="screen push" id="glosario">
+      <div class="topbar">
+        <button class="icon-btn" onclick="closePush('glosario')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <h1>Glosario financiero</h1><div style="width:34px;"></div>
+      </div>
+      <div class="content">
+        <div class="search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <input type="text" id="glosario-search" placeholder="Buscar un término…" oninput="renderGlosario()">
+        </div>
+        <div id="glosario-list"></div>
+        <div style="height:16px;"></div>
+      </div>
+    </div>
+
+    <!-- ================= HISTORIAL (push) ================= -->
+    <div class="screen push" id="historial">
+      <div class="topbar">
+        <button class="icon-btn" onclick="closePush('historial')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <h1>Historial de simulaciones</h1><div style="width:34px;"></div>
+      </div>
+      <div class="content"><div style="padding:6px 16px 20px 16px;"><div class="hist-list" id="hist-list-full"></div></div></div>
+    </div>
+
+    <!-- ================= COMPARAR (push) ================= -->
+    <div class="screen push" id="comparar">
+      <div class="topbar">
+        <button class="icon-btn" onclick="closePush('comparar')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <h1>Comparar cuotas</h1><div style="width:34px;"></div>
+      </div>
+      <div class="content">
+        <div style="padding:14px 16px 4px 16px; font-size:12.5px; color:var(--text-soft);" id="compare-sub">Comparación para tu compra</div>
+        <div class="compare-table" id="compare-table"></div>
+        <div style="padding:0 16px;">
+          <button class="btn-solid" style="width:100%;" onclick="descargarComparacion()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0 4-4m-4 4-4-4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19h14" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Descargar comparación
+          </button>
+        </div>
+        <div style="height:20px;"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- ================= TUTORIAL ================= -->
+  <div class="modal-overlay" id="tut-overlay">
+    <div class="tut-card">
+      <div class="tut-ic" id="tut-ic"></div>
+      <h3 id="tut-title"></h3>
+      <p id="tut-text"></p>
+      <div class="tut-dots" id="tut-dots"></div>
+      <div class="tut-actions">
+        <button class="tut-skip" onclick="closeTutorial()">Omitir</button>
+        <button class="tut-next" id="tut-next-btn" onclick="tutorialNext()">Siguiente</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== DATA ===================== */
+const cardData = { linea: 3250.00, lineaTotal: 5000.00, pagoMinimo: 187.30, vencimiento: '25 may. 2024', deuda: 1750.00 };
+function fmt(n){ return 'S/ ' + n.toLocaleString('es-PE', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function parseMonto(raw){ const n = parseFloat(String(raw).replace(/,/g,'').replace(/[^\d.]/g,'')); return isNaN(n) ? 0 : n; }
+function formatInputNumber(n){ return n.toLocaleString('es-PE', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function downloadText(filename, text){
+  const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(window.__toastT);
+  window.__toastT = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ===================== NAV / SCREENS ===================== */
+const mainScreens = ['home','simulador','alertas','perfil'];
+const pushScreens = ['detalle','glosario','historial','comparar'];
+let currentMain = 'home';
+let pushStack = [];
+
+function showMain(name){
+  mainScreens.forEach(s=>{
+    document.getElementById(s).classList.toggle('hide', s!==name);
+  });
+  currentMain = name;
+  syncNav();
+}
+function goTo(name){
+  if(mainScreens.includes(name)){
+    // close any open push screens first
+    pushStack.forEach(p=>{ document.getElementById(p).classList.remove('in'); });
+    setTimeout(()=>{ pushStack.forEach(p=>document.getElementById(p).classList.add('hide')); pushStack=[]; syncNav(); }, pushStack.length? 300:0);
+    showMain(name);
+    return;
+  }
+  // push screen
+  const el = document.getElementById(name);
+  el.classList.remove('hide');
+  el.offsetHeight;
+  el.classList.add('in');
+  pushStack.push(name);
+  syncNav();
+}
+function closePush(name){
+  const el = document.getElementById(name);
+  el.classList.remove('in');
+  setTimeout(()=>{ el.classList.add('hide'); }, 300);
+  pushStack = pushStack.filter(p=>p!==name);
+  syncNav();
+}
+function syncNav(){
+  const navBarsVisible = pushStack.length===0;
+  ['nav-bar','nav-bar-sim','nav-bar-alertas','nav-bar-perfil'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.classList.toggle('hidden', !navBarsVisible);
+  });
+  document.querySelectorAll('.nav-item').forEach(b=>{
+    b.classList.toggle('active', b.dataset.target===currentMain);
+  });
+}
+function goToSimuladorTab(tab){
+  goTo('simulador');
+  switchSimTab(tab);
+}
+function goToTerm(name){
+  goTo('glosario');
+  document.getElementById('glosario-search').value='';
+  renderGlosario();
+  setTimeout(()=>{
+    document.querySelectorAll('.term-item').forEach(el=>el.classList.remove('open'));
+    const target = document.getElementById('term-'+name.replace(/\s+/g,'-'));
+    if(target){ target.classList.add('open'); target.scrollIntoView({behavior:'smooth', block:'center'}); }
+  }, 150);
+}
+
+/* ===================== BOTTOM NAV ===================== */
+const navHTML = `
+  <button class="nav-item" data-target="home" onclick="goTo('home')">
+    <span class="nav-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M4 11l8-7 8 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    Inicio
+  </button>
+  <button class="nav-item" data-target="simulador" onclick="goTo('simulador')">
+    <span class="nav-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20V8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+    Simulador
+  </button>
+  <button class="nav-item main" data-target="home" onclick="focusChat()">
+    <span class="nav-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 3l1.6 3.9L17.5 8.5l-3.9 1.6L12 14l-1.6-3.9L6.5 8.5l3.9-1.6L12 3Z" fill="white"/><path d="M19 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" fill="white"/></svg></span>
+    IA CMR
+  </button>
+  <button class="nav-item" data-target="alertas" onclick="goTo('alertas')">
+    <span class="nav-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M6 10a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 14 6 10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+    Alertas
+  </button>
+  <button class="nav-item" data-target="perfil" onclick="goTo('perfil')">
+    <span class="nav-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.3" stroke="currentColor" stroke-width="1.7"/><path d="M5 20c1-3.5 4-5.5 7-5.5s6 2 7 5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+    Perfil
+  </button>
+`;
+['nav-bar','nav-bar-sim','nav-bar-alertas','nav-bar-perfil'].forEach(id=>{ document.getElementById(id).innerHTML = navHTML; });
+function focusChat(){
+  goTo('home');
+  setTimeout(()=>{
+    document.querySelector('.chat-card').scrollIntoView({behavior:'smooth', block:'center'});
+    document.getElementById('chat-input').focus();
+  }, 150);
+}
+syncNav();
+
+/* ===================== DETALLE DE COBROS ===================== */
+const categoryMeta = {
+  Intereses: {bg:'var(--violet)', bgLight:'var(--violet-bg)', text:'var(--violet-tx)', hex:'#7C4DFF'},
+  Comisiones: {bg:'var(--orange)', bgLight:'var(--orange-bg)', text:'var(--orange-tx)', hex:'#FF9800'},
+  Compras: {bg:'var(--blue)', bgLight:'var(--blue-bg)', text:'var(--blue-tx)', hex:'#2F80ED'},
+  Impuestos: {bg:'var(--teal)', bgLight:'var(--teal-bg)', text:'var(--teal-tx)', hex:'#00897B'}
+};
+const monthsData = {
+  "Mayo 2024": [
+    {cat:"Intereses", icon:"pct", title:"Interés por financiamiento", date:"15 may. 2024", amount:24.30,
+      detail:"Interés generado por el saldo financiado en tu tarjeta CMR durante el período.",
+      list:["<b>¿Cuándo se cobra?</b> Cada vez que dejas un saldo pendiente al vencimiento.","<b>¿Cómo se calcula?</b> Se aplica la TEA vigente sobre el saldo utilizado.","<b>¿Cómo evitarlo?</b> Paga el total de tu estado de cuenta antes del vencimiento."],
+      term:"TEA"},
+    {cat:"Comisiones", icon:"cal", title:"Comisión por membresía", date:"15 may. 2024", amount:12.90,
+      detail:"Cobro mensual por el uso y mantenimiento de tu tarjeta CMR.",
+      list:["<b>¿Cuándo se cobra?</b> Automáticamente cada mes, tengas o no movimientos.","<b>¿Cómo se calcula?</b> Es un monto fijo definido en tu contrato.","<b>¿Cómo evitarla?</b> Algunos programas de beneficios permiten exonerarla; revisa tus promociones activas."],
+      term:"Comisión de membresía"},
+    {cat:"Compras", icon:"bag", title:"Compra en Falabella", date:"10 may. 2024", amount:450.00,
+      detail:"Compra realizada en Falabella financiada en 3 cuotas (3/12).",
+      list:["<b>Cuota actual:</b> 3 de 12.","<b>Monto original:</b> S/ 1,800.00 financiado en 12 cuotas."], term:null},
+    {cat:"Impuestos", icon:"coin", title:"ITF (0.005%)", date:"15 may. 2024", amount:0.50,
+      detail:"Impuesto a las Transacciones Financieras aplicado sobre el movimiento.",
+      list:["<b>¿Cuándo se cobra?</b> En cada operación afecta según ley.","<b>¿Cómo se calcula?</b> 0.005% sobre el monto de la operación.","Este impuesto es fijado por el Estado, no por el banco."], term:"ITF"},
+    {cat:"Comisiones", icon:"cal", title:"Comisión por envío de EECC", date:"15 may. 2024", amount:5.00,
+      detail:"Cobro por el envío físico de tu estado de cuenta mensual.",
+      list:["<b>¿Cómo evitarla?</b> Actívala en digital desde Mi cuenta > Preferencias y deja de recibir el envío físico."], term:null},
+    {cat:"Intereses", icon:"pct", title:"Interés moratorio", date:"18 may. 2024", amount:7.00,
+      detail:"Interés aplicado por pago fuera de la fecha límite del período anterior.",
+      list:["<b>¿Cuándo se cobra?</b> Cuando no se paga al menos el pago mínimo antes del vencimiento.","<b>¿Cómo evitarlo?</b> Programa un recordatorio de pago en Alertas."], term:"Interés moratorio"}
+  ],
+  "Abril 2024": [
+    {cat:"Intereses", icon:"pct", title:"Interés por financiamiento", date:"15 abr. 2024", amount:19.80, detail:"Interés generado por el saldo financiado en tu tarjeta CMR durante el período.", list:["<b>¿Cómo se calcula?</b> TEA vigente aplicada sobre el saldo utilizado."], term:"TEA"},
+    {cat:"Comisiones", icon:"cal", title:"Comisión por membresía", date:"15 abr. 2024", amount:12.90, detail:"Cobro mensual por el uso y mantenimiento de tu tarjeta CMR.", list:["Monto fijo mensual, revisa tus beneficios para exonerarla."], term:"Comisión de membresía"},
+    {cat:"Compras", icon:"bag", title:"Compra en Sodimac", date:"08 abr. 2024", amount:210.00, detail:"Compra realizada en Sodimac financiada en 6 cuotas (2/6).", list:["<b>Cuota actual:</b> 2 de 6."], term:null},
+    {cat:"Impuestos", icon:"coin", title:"ITF (0.005%)", date:"15 abr. 2024", amount:0.30, detail:"Impuesto a las Transacciones Financieras aplicado sobre el movimiento.", list:["Impuesto fijado por el Estado sobre cada operación."], term:"ITF"}
+  ]
+};
+let currentMonth = "Mayo 2024";
+let currentCat = "Todos";
+const icons = {
+  pct: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="7.5" cy="7.5" r="2" stroke="white" stroke-width="1.6"/><circle cx="16.5" cy="16.5" r="2" stroke="white" stroke-width="1.6"/><path d="M17 7L7 17" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>',
+  cal: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="15" rx="2" stroke="white" stroke-width="1.7"/><path d="M4 9h16M8 3v4M16 3v4" stroke="white" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  bag: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 8h12l1 12H5L6 8Z" stroke="white" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="white" stroke-width="1.7"/></svg>',
+  coin: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="white" stroke-width="1.7"/><path d="M12 8v8M9.5 10c0-1 1-1.8 2.5-1.8s2.5.7 2.5 1.6c0 2.2-5 1-5 3.2 0 .9 1 1.7 2.5 1.7s2.5-.7 2.5-1.7" stroke="white" stroke-width="1.4" stroke-linecap="round"/></svg>'
+};
+
+function renderTabs(){
+  const cats = ["Todos","Intereses","Comisiones","Compras","Impuestos"];
+  document.getElementById('tabs').innerHTML = cats.map(c=>{
+    const active = c===currentCat;
+    const meta = categoryMeta[c];
+    const style = active ? `background:${meta?meta.hex:'#1FA24A'};` : '';
+    return `<button class="tab-pill ${active?'active':''}" style="${style}" data-cat="${c}">${c}</button>`;
+  }).join('');
+}
+function renderCatChart(){
+  const items = monthsData[currentMonth];
+  const totals = {};
+  let grand = 0;
+  items.forEach(it=>{ totals[it.cat] = (totals[it.cat]||0)+it.amount; grand += it.amount; });
+  const bar = document.getElementById('stack-bar');
+  const legend = document.getElementById('cat-legend');
+  bar.innerHTML = Object.keys(categoryMeta).map(cat=>{
+    const val = totals[cat]||0;
+    const pct = grand>0 ? (val/grand*100) : 0;
+    return `<div style="width:${pct}%; background:${categoryMeta[cat].hex};"></div>`;
+  }).join('');
+  legend.innerHTML = Object.keys(categoryMeta).map(cat=>{
+    const val = totals[cat]||0;
+    return `<div class="it"><span class="sq" style="background:${categoryMeta[cat].hex}"></span>${cat} <b>${fmt(val)}</b></div>`;
+  }).join('');
+}
+function renderCharges(){
+  renderTabs();
+  renderCatChart();
+  const list = document.getElementById('charge-list');
+  const items = monthsData[currentMonth].filter(it => currentCat==='Todos' || it.cat===currentCat);
+  const total = monthsData[currentMonth].reduce((s,i)=>s+i.amount,0);
+  document.getElementById('total-cobros').textContent = fmt(total);
+  document.getElementById('month-label').textContent = currentMonth;
+  if(items.length===0){ list.innerHTML = `<div class="empty-state">No hay cobros en esta categoría para ${currentMonth}.</div>`; return; }
+  list.innerHTML = items.map((it,idx)=>{
+    const meta = categoryMeta[it.cat];
+    return `
+    <div class="charge-item" data-idx="${idx}">
+      <div class="charge-row" onclick="toggleCharge(this)">
+        <div class="charge-ic" style="background:${meta.hex};">${icons[it.icon]}</div>
+        <div class="charge-body">
+          <div class="charge-title-row"><div class="charge-title">${it.title}</div><div class="charge-amount">${fmt(it.amount)}</div></div>
+          <div class="charge-date">Fecha: ${it.date}</div>
+          <span class="cat-tag" style="background:${meta.bgLight}; color:${meta.hex};">${it.cat}</span>
+        </div>
+        <div class="charge-chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      </div>
+      <div class="charge-detail"><div class="charge-detail-inner">
+        ${it.detail}
+        <ul class="detail-list">${it.list.map(l=>`<li>${l}</li>`).join('')}</ul>
+        ${it.term ? `<span class="detail-link" onclick="event.stopPropagation(); goToTerm('${it.term}')">Ver en el glosario financiero →</span>` : ''}
+      </div></div>
+    </div>`;
+  }).join('');
+}
+function toggleCharge(rowEl){
+  const item = rowEl.closest('.charge-item');
+  const wasOpen = item.classList.contains('open');
+  document.querySelectorAll('.charge-item.open').forEach(el=>el.classList.remove('open'));
+  if(!wasOpen) item.classList.add('open');
+}
+document.getElementById('tabs').addEventListener('click', e=>{
+  const btn = e.target.closest('.tab-pill'); if(!btn) return;
+  currentCat = btn.dataset.cat; renderCharges();
+});
+const monthKeys = Object.keys(monthsData);
+function cycleMonth(){ const i = monthKeys.indexOf(currentMonth); currentMonth = monthKeys[(i+1)%monthKeys.length]; renderCharges(); }
+renderCharges();
+
+/* ===================== SIMULADOR ===================== */
+function switchSimTab(tab){
+  document.getElementById('tab-compra').classList.toggle('active', tab==='compra');
+  document.getElementById('tab-adelanto').classList.toggle('active', tab==='adelanto');
+  document.getElementById('body-compra').style.display = tab==='compra' ? '' : 'none';
+  document.getElementById('body-adelanto').style.display = tab==='adelanto' ? '' : 'none';
+}
+const rateTable = { 3:0.062, 6:0.1242, 9:0.168, 12:0.205, 18:0.268, 24:0.322 };
+let selectedCuotas = 6;
+function calcSimulacion(){
+  const monto = parseMonto(document.getElementById('monto-input').value);
+  const rate = rateTable[selectedCuotas] ?? 0.12;
+  const interes = monto * rate;
+  const total = monto + interes;
+  const cuota = total / selectedCuotas;
+  document.getElementById('result-title').textContent = `Resultado de la simulación (${selectedCuotas} cuotas)`;
+  document.getElementById('r-interes').textContent = fmt(interes);
+  document.getElementById('r-total').textContent = fmt(total);
+  document.getElementById('r-cuota').textContent = fmt(cuota);
+  document.getElementById('leg-monto').textContent = fmt(monto);
+  document.getElementById('leg-interes').textContent = fmt(interes);
+  const circ = 301.59;
+  const montoFrac = total>0 ? monto/total : 0;
+  document.getElementById('donut-arc').setAttribute('stroke-dasharray', `${(circ*montoFrac).toFixed(2)} ${circ}`);
+  const warn = document.getElementById('monto-warn');
+  warn.textContent = monto > cardData.linea ? `⚠ Este monto supera tu línea disponible de ${fmt(cardData.linea)}.` : '';
+  const tips = ["Entre menos cuotas elijas, menos intereses pagarás.","Compara distintas cantidades de cuotas antes de decidir.","Pagar en menos tiempo reduce el costo total de tu compra."];
+  document.getElementById('tip-text').textContent = selectedCuotas<=6 ? tips[0] : (selectedCuotas<=12 ? tips[1] : tips[2]);
+}
+document.getElementById('cuotas-grid').addEventListener('click', e=>{
+  const btn = e.target.closest('.cuota-btn'); if(!btn) return;
+  document.querySelectorAll('#cuotas-grid .cuota-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); selectedCuotas = parseInt(btn.dataset.c,10); calcSimulacion();
+});
+const montoInput = document.getElementById('monto-input');
+montoInput.addEventListener('input', calcSimulacion);
+montoInput.addEventListener('blur', ()=>{ const n = parseMonto(montoInput.value); montoInput.value = formatInputNumber(n); calcSimulacion(); });
+function usarLineaDisponible(){ montoInput.value = formatInputNumber(cardData.linea); calcSimulacion(); showToast('Monto actualizado con tu línea disponible'); }
+calcSimulacion();
+
+const adelantoRate = { 2:0.045, 4:0.071, 6:0.1242 };
+let selectedPend = 4;
+function calcAdelanto(){
+  const saldo = parseMonto(document.getElementById('saldo-input').value);
+  const rate = adelantoRate[selectedPend] ?? 0.07;
+  const ahorro = saldo * rate;
+  document.getElementById('ahorro-val').textContent = fmt(ahorro);
+  document.getElementById('ahorro-sub').textContent = `Al cancelar tus ${selectedPend} cuotas restantes de una sola vez`;
+}
+document.getElementById('pend-grid').addEventListener('click', e=>{
+  const btn = e.target.closest('.cuota-btn'); if(!btn) return;
+  document.querySelectorAll('#pend-grid .cuota-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); selectedPend = parseInt(btn.dataset.p,10); calcAdelanto();
+});
+document.getElementById('saldo-input').addEventListener('input', calcAdelanto);
+document.getElementById('saldo-input').addEventListener('blur', ()=>{ const n = parseMonto(document.getElementById('saldo-input').value); document.getElementById('saldo-input').value = formatInputNumber(n); calcAdelanto(); });
+function usarDeudaActual(){ document.getElementById('saldo-input').value = formatInputNumber(cardData.deuda); calcAdelanto(); showToast('Saldo actualizado con tu deuda actual'); }
+calcAdelanto();
+
+function descargarSimulacion(){
+  const monto = parseMonto(montoInput.value);
+  const rate = rateTable[selectedCuotas] ?? 0.12;
+  const interes = monto*rate, total = monto+interes, cuota = total/selectedCuotas;
+  const txt = `CMR TRANSPARENTE — Resultado de simulación\n` +
+    `================================\n` +
+    `Monto de compra: ${fmt(monto)}\n` +
+    `Número de cuotas: ${selectedCuotas}\n` +
+    `Interés total: ${fmt(interes)}\n` +
+    `Total a pagar: ${fmt(total)}\n` +
+    `Cuota mensual: ${fmt(cuota)}\n` +
+    `--------------------------------\n` +
+    `Generado: ${new Date().toLocaleString('es-PE')}\n`;
+  downloadText(`simulacion_${selectedCuotas}cuotas.txt`, txt);
+  showToast('Resultado descargado');
+}
+function descargarAdelanto(){
+  const saldo = parseMonto(document.getElementById('saldo-input').value);
+  const ahorro = saldo*(adelantoRate[selectedPend]??0.07);
+  const txt = `CMR TRANSPARENTE — Simulación de adelanto\n================================\nSaldo pendiente: ${fmt(saldo)}\nCuotas restantes: ${selectedPend}\nAhorro estimado en intereses: ${fmt(ahorro)}\n--------------------------------\nGenerado: ${new Date().toLocaleString('es-PE')}\n`;
+  downloadText(`adelanto_${selectedPend}cuotas.txt`, txt);
+  showToast('Resultado descargado');
+}
+
+/* ===================== HISTORIAL ===================== */
+let historial = [
+  {id:1, monto:1000, cuotas:12, fecha:'15 may. 2024'},
+  {id:2, monto:2000, cuotas:6, fecha:'10 may. 2024'}
+];
+function cuotaMensualFor(monto, cuotas){ const r = rateTable[cuotas] ?? 0.12; return (monto*(1+r))/cuotas; }
+function renderHistorial(){
+  const rows = historial.map(h=>{
+    const cm = cuotaMensualFor(h.monto, h.cuotas);
+    return `
+    <div class="hist-item">
+      <div class="hist-ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M6 8h12l1 12H5L6 8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.7"/></svg></div>
+      <div class="hist-body"><div class="t">Compra de S/ ${h.monto.toLocaleString('es-PE')}</div><div class="d">Simulada el ${h.fecha}</div></div>
+      <div class="hist-cuotas">${h.cuotas} cuotas</div>
+      <div class="hist-right"><div class="cm">Cuota mensual</div><div class="cv">${fmt(cm)}</div><button class="hist-compare" onclick="abrirComparar(${h.id})">Comparar cuotas</button></div>
+    </div>`;
+  }).join('');
+  document.getElementById('hist-list-home').innerHTML = rows;
+  document.getElementById('hist-list-full').innerHTML = rows || `<div class="empty-state">Aún no tienes simulaciones guardadas.</div>`;
+}
+renderHistorial();
+
+function guardarSimulacion(){
+  const monto = parseMonto(montoInput.value);
+  if(monto<=0){ showToast('Ingresa un monto válido'); return; }
+  const nueva = {id:Date.now(), monto:monto, cuotas:selectedCuotas, fecha: new Date().toLocaleDateString('es-PE',{day:'2-digit',month:'short',year:'numeric'})};
+  historial.unshift(nueva);
+  renderHistorial();
+  showToast('Simulación guardada en tu historial');
+}
+
+let compareTarget = null;
+function abrirComparar(id){
+  compareTarget = historial.find(h=>h.id===id);
+  if(!compareTarget) return;
+  document.getElementById('compare-sub').textContent = `Comparación para tu compra de ${fmt(compareTarget.monto)}`;
+  const cuotasList = [3,6,9,12,18,24];
+  const rows = cuotasList.map(c=>{
+    const rate = rateTable[c] ?? 0.12;
+    const interes = compareTarget.monto*rate;
+    const cm = (compareTarget.monto+interes)/c;
+    const isCurrent = c===compareTarget.cuotas;
+    return `<div class="compare-row ${isCurrent?'compare-hl':''}"><div>${c} cuotas</div><div>${fmt(interes)} interés</div><div class="${c===3?'best':''}">${fmt(cm)}/mes</div></div>`;
+  }).join('');
+  document.getElementById('compare-table').innerHTML =
+    `<div class="compare-row head"><div>Cuotas</div><div>Interés</div><div>Cuota/mes</div></div>` + rows;
+  goTo('comparar');
+}
+function descargarComparacion(){
+  if(!compareTarget) return;
+  const cuotasList = [3,6,9,12,18,24];
+  let txt = `CMR TRANSPARENTE — Comparación de cuotas\n================================\nMonto: ${fmt(compareTarget.monto)}\n\n`;
+  cuotasList.forEach(c=>{
+    const rate = rateTable[c] ?? 0.12;
+    const interes = compareTarget.monto*rate;
+    const cm = (compareTarget.monto+interes)/c;
+    txt += `${c} cuotas  →  Interés: ${fmt(interes)}   Cuota mensual: ${fmt(cm)}\n`;
+  });
+  txt += `--------------------------------\nGenerado: ${new Date().toLocaleString('es-PE')}\n`;
+  downloadText(`comparacion_cuotas.txt`, txt);
+  showToast('Comparación descargada');
+}
+
+/* ===================== ASISTENTE IA CMR ===================== */
+const chatSeed = [
+  {role:'user', text:'¿Por qué me cobraron este interés?'},
+  {role:'bot', text:`Este interés se generó por financiar tu compra de S/ 1,000 en 12 cuotas. Al elegir cuotas, el banco te adelanta el monto y se aplica un interés sobre el saldo financiado.`}
+];
+let chatHistory = [...chatSeed];
+const suggestions = ['¿Cuál es mi línea disponible?','¿Cuándo vence mi pago mínimo?','¿Qué es el ITF?','¿Cómo bajo mis intereses?'];
+function renderChat(){
+  const wrap = document.getElementById('chat-msgs');
+  wrap.innerHTML = chatHistory.map(m=>`<div class="msg ${m.role}">${m.text}<span class="time">09:41</span></div>`).join('');
+  wrap.scrollTop = wrap.scrollHeight;
+  document.getElementById('chat-suggest').innerHTML = suggestions.map(s=>`<button class="chip-btn" onclick="askChip('${s.replace(/'/g,"\\'")}')">${s}</button>`).join('');
+}
+function askChip(text){ document.getElementById('chat-input').value = text; sendChat(); }
+function botAnswer(q){
+  const t = q.toLowerCase();
+  if(t.includes('línea') || t.includes('linea') || t.includes('disponible')){
+    return `Tu línea disponible es ${fmt(cardData.linea)} de un total de ${fmt(cardData.lineaTotal)}. Actualmente tienes ${fmt(cardData.deuda)} en uso.`;
+  }
+  if(t.includes('vence') || t.includes('pago mínimo') || t.includes('pago minimo') || t.includes('cuándo pago') || t.includes('cuando pago')){
+    return `Tu pago mínimo es ${fmt(cardData.pagoMinimo)} y vence el ${cardData.vencimiento}. Te recomendamos activar el recordatorio en Alertas.`;
+  }
+  if(t.includes('itf')){
+    return `El ITF (Impuesto a las Transacciones Financieras) es un impuesto del Estado del 0.005% que se aplica sobre cada operación con tu tarjeta.`;
+  }
+  if(t.includes('baj') && t.includes('inter')){
+    return `Para pagar menos intereses: elige menos cuotas al financiar, paga el total de tu estado de cuenta a tiempo, y usa el Simulador antes de comprar para comparar opciones.`;
+  }
+  if(t.includes('comisi')){
+    return `Las comisiones más comunes son la de membresía (S/ 12.90 mensual) y la de envío de estado de cuenta (S/ 5.00). Puedes revisarlas con detalle en "Explicación de cobros".`;
+  }
+  if(t.includes('interes') || t.includes('interés')){
+    return `Los intereses se calculan sobre el saldo que financias con tu tarjeta. Puedes simular distintas cuotas en el Simulador de intereses para ver cuánto pagarías.`;
+  }
+  if(t.includes('tea')){
+    return `La TEA (Tasa Efectiva Anual) es el costo anual del crédito expresado en porcentaje, e incluye la capitalización de intereses.`;
+  }
+  if(t.includes('tcea')){
+    return `La TCEA (Tasa de Costo Efectivo Anual) incluye la TEA más comisiones y gastos, y es el indicador más completo para comparar el costo real de un crédito.`;
+  }
+  return `Gracias por tu pregunta. Puedo ayudarte con dudas sobre intereses, comisiones, tu línea disponible o el simulador. ¿Sobre cuál te gustaría saber más?`;
+}
+function sendChat(){
+  const input = document.getElementById('chat-input');
+  const val = input.value.trim();
+  if(!val) return;
+  chatHistory.push({role:'user', text: val});
+  renderChat();
+  input.value='';
+  setTimeout(()=>{
+    chatHistory.push({role:'bot', text: botAnswer(val)});
+    renderChat();
+  }, 500);
+}
+renderChat();
+
+/* ===================== GLOSARIO ===================== */
+const glosarioTerms = [
+  {abbr:'TEA', name:'Tasa Efectiva Anual', def:'Es el costo anual del crédito expresado en porcentaje. Incluye la capitalización de intereses durante el año y permite comparar el costo entre distintos productos financieros.'},
+  {abbr:'TCEA', name:'Tasa de Costo Efectivo Anual', def:'Incluye la TEA más todas las comisiones y gastos asociados al crédito. Es el indicador más completo para comparar el costo real de un préstamo o tarjeta.'},
+  {abbr:'', name:'Comisión de membresía', def:'Cobro periódico (generalmente mensual) por el mantenimiento y uso de tu tarjeta de crédito, independiente de si realizas compras o no.'},
+  {abbr:'ITF', name:'Impuesto a las Transacciones Financieras', def:'Impuesto fijado por el Estado equivalente al 0.005% que se aplica sobre las operaciones realizadas a través del sistema financiero.'},
+  {abbr:'', name:'Interés moratorio', def:'Interés adicional que se cobra cuando no se realiza al menos el pago mínimo antes de la fecha de vencimiento establecida.'},
+  {abbr:'', name:'Línea de crédito', def:'Es el monto máximo que el banco te autoriza a utilizar con tu tarjeta. La línea disponible es lo que aún no has utilizado de ese monto.'},
+  {abbr:'', name:'Pago mínimo', def:'Es el monto mínimo que debes pagar antes del vencimiento para mantener tu tarjeta al día y evitar intereses moratorios, aunque no cubre el total de tu deuda.'}
+];
+function renderGlosario(){
+  const q = (document.getElementById('glosario-search').value||'').toLowerCase();
+  const list = glosarioTerms.filter(t => t.name.toLowerCase().includes(q) || t.abbr.toLowerCase().includes(q) || t.def.toLowerCase().includes(q));
+  document.getElementById('glosario-list').innerHTML = list.map(t=>`
+    <div class="term-item" id="term-${t.name.replace(/\s+/g,'-')}">
+      <div class="term-head" onclick="this.closest('.term-item').classList.toggle('open')">
+        <div><span class="n">${t.abbr?`<span class="abbr">${t.abbr}</span>`:''}${t.name}</span></div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="term-body"><div class="term-body-in">${t.def}</div></div>
+    </div>`).join('') || `<div class="empty-state">No se encontraron términos.</div>`;
+}
+renderGlosario();
+
+/* ===================== TUTORIAL ===================== */
+const tutSteps = [
+  {ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M12 3l1.6 3.9L17.5 8.5l-3.9 1.6L12 14l-1.6-3.9L6.5 8.5l3.9-1.6L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    title:'Bienvenida a CMR Transparente 👋', text:'Entiende, decide y ahorra con tu tarjeta CMR. Este breve tutorial te muestra todo lo que puedes hacer.'},
+  {ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    title:'Explicación de cobros', text:'Revisa cada cargo, interés y comisión de tu tarjeta explicado en lenguaje simple, con gráficos por categoría.'},
+  {ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    title:'Simulador de intereses', text:'Simula compras usando los datos reales de tu línea disponible y descarga o guarda tus resultados.'},
+  {ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M12 3l1.6 3.9L17.5 8.5l-3.9 1.6L12 14l-1.6-3.9L6.5 8.5l3.9-1.6L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    title:'Asistente IA CMR', text:'Resuelve tus dudas al instante, las 24 horas, sobre cobros, intereses y tu tarjeta.'}
+];
+let tutStep = 0;
+function openTutorial(startAt){
+  tutStep = startAt || 0;
+  renderTutorial();
+  document.getElementById('tut-overlay').classList.add('show');
+}
+function closeTutorial(){ document.getElementById('tut-overlay').classList.remove('show'); }
+function renderTutorial(){
+  const s = tutSteps[tutStep];
+  document.getElementById('tut-ic').innerHTML = s.ic;
+  document.getElementById('tut-title').textContent = s.title;
+  document.getElementById('tut-text').textContent = s.text;
+  document.getElementById('tut-dots').innerHTML = tutSteps.map((_,i)=>`<span class="${i===tutStep?'active':''}"></span>`).join('');
+  document.getElementById('tut-next-btn').textContent = tutStep===tutSteps.length-1 ? 'Empezar' : 'Siguiente';
+}
+function tutorialNext(){
+  if(tutStep < tutSteps.length-1){ tutStep++; renderTutorial(); }
+  else { closeTutorial(); }
+}
+setTimeout(()=>{ openTutorial(0); }, 700);
+
+/* ===================== CLOCK ===================== */
+function updateClock(){ const d=new Date(); document.getElementById('clock').textContent = `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`; }
+updateClock(); setInterval(updateClock, 30000);
+</script>
+</body>
+</html>
